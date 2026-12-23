@@ -1,0 +1,21 @@
+name: Build
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: ./gradlew :core:test :app:assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cut-apk
+          path: app/build/outputs/apk/release/*.apk
