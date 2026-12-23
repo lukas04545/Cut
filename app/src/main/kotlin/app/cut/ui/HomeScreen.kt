@@ -77,7 +77,7 @@ fun HomeScreen(openProject: (String) -> Unit, openSettings: () -> Unit) {
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                text = { Text("Add video") }, icon = { Icon(painterResource(R.drawable.ic_add), null) },
+                text = { Text("Add video") }, icon = { Icon(painterResource(R.drawable.ic_add), "Add video") },
                 onClick = { picker.launch(arrayOf("video/*")) },
                 containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
             )

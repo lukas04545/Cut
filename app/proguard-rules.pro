@@ -8,3 +8,8 @@
 -dontwarn com.sun.net.httpserver.**
 -dontwarn java.lang.management.**
 -dontwarn javax.management.**
+
+# ML Kit creates these by name, but its own rules leave out the constructors, which R8 then strips.
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
+-keep class com.google.android.gms.dynamite.descriptors.** { *; }
+-keep class com.google.mlkit.vision.face.bundled.** { *; }
