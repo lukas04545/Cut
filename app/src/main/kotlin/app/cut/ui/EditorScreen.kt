@@ -220,11 +220,17 @@ private fun Preview(project: Project, clip: Clip, words: List<Word>, modifier: M
 
     var position by remember { mutableLongStateOf(0L) }
     var playing by remember { mutableStateOf(false) }
-    LaunchedEffect(player) {
-        while (true) withFrameNanos {
-            position = player.currentPosition
-            playing = player.isPlaying
-        }
+    DisposableEffect(player) {
+        player.addListener(object : Player.Listener {
+            override fun onEvents(player: Player, events: Player.Events) {
+                position = player.currentPosition
+                playing = player.isPlaying
+            }
+        })
+        onDispose {}
+    }
+    LaunchedEffect(playing) {
+        while (playing) withFrameNanos { position = player.currentPosition }
     }
 
     // Headline, trims and style all feed the renderer; it is cheap to rebuild.
