@@ -20,15 +20,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.cut.data.LocalLlm
+import app.cut.data.ProjectState
 import app.cut.data.Settings
+import app.cut.data.Store
+import app.cut.media.LocalLlms
 
 @Composable
 fun SettingsScreen(back: () -> Unit) {
     val saved by Settings.claudeKey.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var installed by remember { mutableStateOf(LocalLlm.entries.filter { LocalLlms.hasFiles(context, it) }) }
+    val projects by Store.projects.collectAsStateWithLifecycle()
+    val busy = projects.any { it.state == ProjectState.WORKING }
     var entry by remember { mutableStateOf("") }
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -36,10 +45,23 @@ fun SettingsScreen(back: () -> Unit) {
         Column(
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(16.dp),
         ) {
+            Text("On-device AI", style = MaterialTheme.typography.titleLarge)
+            Text(
+                if (LocalLlm.entries.none { LocalLlms.isSupported(context, it) }) "This phone can't run it. It needs a 64-bit system and at least 4 GB of memory."
+                else if (installed.isEmpty()) "Nothing downloaded. Choose an AI when you find clips, and it downloads then."
+                else "Runs on this phone and sends nothing anywhere. Delete a model to free up space; it downloads again when you next use it.",
+                style = MaterialTheme.typography.bodyMedium, color = quiet,
+            )
+            for (llm in installed) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${llm.label}, ${llm.size()}", Modifier.weight(1f).padding(top = 12.dp))
+                TextButton({
+                    LocalLlms.delete(context, llm)
+                    installed = installed - llm
+                }, enabled = !busy) { Text("Delete") }
+            }
             Text("Claude", style = MaterialTheme.typography.titleLarge)
             Text(
-                "Without a key, Cut picks clips on your phone from keywords, delivery and pacing. With one, Claude reads the " +
-                    "transcript and picks clips for what is actually said, and writes the headlines.",
+                "With an API key, Claude can read the whole transcript, pick the clips and write the headlines.",
                 style = MaterialTheme.typography.bodyMedium, color = quiet,
             )
             if (saved == null) {

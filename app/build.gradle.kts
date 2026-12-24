@@ -14,8 +14,8 @@ android {
         applicationId = "app.cut.clips"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
@@ -55,6 +55,10 @@ dependencies {
     implementation(libs.media3.effect)
     implementation(libs.mlkit.face)
     implementation(libs.vosk) { artifact { type = "aar" } }
+    implementation(libs.litertlm) {
+        // Models run on the processor, which works the same on every phone, so the 4 MB graphics backend is dead weight.
+        exclude(group = "com.google.ai.edge.litert", module = "litert-gpu")
+    }
     implementation("net.java.dev.jna:jna:5.18.1@aar")
 
     androidTestImplementation(libs.androidx.test.runner)

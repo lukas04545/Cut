@@ -127,7 +127,7 @@ private suspend fun create(context: Context, uri: Uri, info: VideoInfo, options:
     val project = Project(
         id = UUID.randomUUID().toString(), name = info.name, uri = uri.toString(), durationMs = info.durationMs,
         width = info.width, height = info.height, createdAt = System.currentTimeMillis(),
-        language = options.language, length = options.length, useClaude = options.useClaude,
+        language = options.language, length = options.length, picker = options.picker,
     )
     Store.add(project)
     VideoFiles.saveThumbnails(context, uri, mapOf(Store.thumbnail(project.id, "cover") to info.durationMs / 5))

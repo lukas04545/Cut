@@ -9,20 +9,25 @@ import app.cut.core.ClaudePicker
 import app.cut.core.ClaudePickerException
 import app.cut.core.ClipFinder
 import app.cut.core.ClipSuggestion
+import app.cut.core.LocalPicker
 import app.cut.core.Transcript
 import app.cut.core.Word
 import app.cut.data.Clip
 import app.cut.data.Language
+import app.cut.data.LocalLlm
+import app.cut.data.Picker
 import app.cut.data.Progress
 import app.cut.data.Project
 import app.cut.data.ProjectState
 import app.cut.data.Settings
 import app.cut.data.Store
+import app.cut.media.LocalLlms
 import app.cut.media.SpeechModels
 import app.cut.media.Transcriber
 import app.cut.media.VideoFiles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
@@ -87,8 +92,20 @@ class AnalyzeWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 
     private suspend fun pick(project: Project, transcript: Transcript): Pair<List<ClipSuggestion>, String?> {
         val key = Settings.claudeKey.value
+        val llm = project.picker.llm
         var note: String? = null
-        if (project.useClaude && key != null) {
+        if (llm != null) {
+            try {
+                return pickLocally(project, transcript, llm) to null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("Analyze", "On-device model failed", e)
+                val reason = (e as? LocalLlms.Unavailable)?.message ?: "The on-device AI stopped working"
+                note = "$reason, so these clips come from the quick ranking instead."
+            }
+        }
+        if (project.picker == Picker.CLAUDE && key != null) {
             Store.setProgress(project.id, Progress("Claude is choosing clips", null))
             try {
                 return withContext(Dispatchers.IO) { ClaudePicker(key).find(transcript, project.length) } to null
@@ -99,6 +116,33 @@ class AnalyzeWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         }
         Store.setProgress(project.id, Progress("Choosing clips", null))
         return withContext(Dispatchers.Default) { ClipFinder.find(transcript, project.length) } to note
+    }
+
+    private suspend fun pickLocally(project: Project, transcript: Transcript, llm: LocalLlm): List<ClipSuggestion> {
+        // If the model took the whole app down last time, running it again would only repeat that, forever.
+        val running = File(Store.dir(project.id), "llm-running")
+        if (running.exists()) {
+            running.delete()
+            throw LocalLlms.Unavailable("The on-device AI was cut off, because the phone ran out of memory or Cut was closed")
+        }
+        val file = LocalLlms.ensure(applicationContext, llm) {
+            Store.setProgress(project.id, Progress("Downloading ${llm.label}", it))
+        }
+        Store.setProgress(project.id, Progress("Starting ${llm.label}", null))
+        return withContext(Dispatchers.Default) {
+            running.createNewFile()
+            try {
+                LocalLlms.open(applicationContext, file).use { model ->
+                    LocalPicker(model, llm.format, project.language.label.takeIf { llm.writesHeadlines })
+                        .find(transcript, project.length) {
+                            ensureActive()
+                            Store.setProgress(project.id, Progress("${llm.label} is choosing clips", it))
+                        }
+                }
+            } finally {
+                running.delete()
+            }
+        }
     }
 
     private class NoSpeechException(project: Project) :

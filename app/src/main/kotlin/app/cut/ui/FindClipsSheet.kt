@@ -1,6 +1,5 @@
 package app.cut.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,26 +12,28 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.cut.core.ClipLength
 import app.cut.data.Language
+import app.cut.data.LocalLlm
+import app.cut.data.Picker
 import app.cut.data.Settings
+import app.cut.media.LocalLlms
 import app.cut.media.SpeechModels
 import java.util.Locale
 
-data class FindOptions(val language: Language, val length: ClipLength, val useClaude: Boolean)
+data class FindOptions(val language: Language, val length: ClipLength, val picker: Picker)
 
 private fun phoneLanguage() = when (Locale.getDefault().language) {
     "de" -> Language.GERMAN
@@ -48,6 +49,22 @@ private fun phoneLanguage() = when (Locale.getDefault().language) {
     else -> Language.ENGLISH
 }
 
+private fun defaultPicker() = Settings.picker ?: if (Settings.claudeKey.value != null) Picker.CLAUDE else Picker.QUICK
+
+fun LocalLlm.size() = String.format(Locale.getDefault(), "%.1f GB", bytes / 1e9)
+
+private fun describe(picker: Picker, hasKey: Boolean, installed: Boolean): String {
+    val llm = picker.llm
+    val download = if (llm == null || installed) "" else " Needs a one-time download of ${llm.size()}, best on Wi-Fi."
+    return when (picker) {
+        Picker.QUICK -> "Ranks passages by keywords, delivery and pacing. Fast, but it doesn't understand what is said."
+        Picker.SMALL_AI -> "Reads the best passages on your phone and keeps the ones that work on their own. Takes longer.$download"
+        Picker.LARGE_AI -> "Like Small AI, with better judgement, and it writes the headlines.$download"
+        Picker.CLAUDE -> if (hasKey) "Reads everything and writes headlines. Sends the transcript, not the video, to Anthropic."
+        else "Reads everything and writes headlines. Needs an API key."
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FindClipsSheet(
@@ -55,12 +72,13 @@ fun FindClipsSheet(
     newVideo: Boolean,
     onDismiss: () -> Unit,
     openSettings: () -> Unit,
-    initial: FindOptions = FindOptions(phoneLanguage(), ClipLength.MEDIUM, true),
+    initial: FindOptions = FindOptions(phoneLanguage(), ClipLength.MEDIUM, defaultPicker()),
     onConfirm: (FindOptions) -> Unit,
 ) {
-    var options by remember { mutableStateOf(initial) }
-    val key by Settings.claudeKey.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val pickers = remember { Picker.entries.filter { it.llm == null || LocalLlms.isSupported(context, it.llm) } }
+    var options by remember { mutableStateOf(if (initial.picker in pickers) initial else initial.copy(picker = Picker.QUICK)) }
+    val key by Settings.claudeKey.collectAsStateWithLifecycle()
 
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp), Arrangement.spacedBy(20.dp)) {
@@ -82,21 +100,19 @@ fun FindClipsSheet(
                 Text("Clip length", style = MaterialTheme.typography.titleSmall)
                 Choice(ClipLength.entries, options.length, { it.label }) { options = options.copy(length = it) }
             }
-            Row(
-                Modifier.fillMaxWidth().clickable { if (key == null) openSettings() else options = options.copy(useClaude = !options.useClaude) },
-                Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Let Claude choose", style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        if (key == null) "Better picks and titles. Add an API key in Settings to use it."
-                        else "Sends the transcript, not the video, to Anthropic.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Switch(key != null && options.useClaude, { options = options.copy(useClaude = it) }, enabled = key != null)
+            Column {
+                Text("Who picks the clips", style = MaterialTheme.typography.titleSmall)
+                Choice(pickers, options.picker, { it.label }) { options = options.copy(picker = it) }
+                Text(
+                    describe(options.picker, key != null, options.picker.llm?.let { LocalLlms.isInstalled(context, it) } == true),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (options.picker == Picker.CLAUDE && key == null) TextButton(openSettings) { Text("Add API key") }
             }
-            Button({ onConfirm(options) }, Modifier.fillMaxWidth()) { Text("Find clips") }
+            Button({
+                Settings.picker = options.picker
+                onConfirm(options)
+            }, Modifier.fillMaxWidth(), enabled = options.picker != Picker.CLAUDE || key != null) { Text("Find clips") }
         }
     }
 }

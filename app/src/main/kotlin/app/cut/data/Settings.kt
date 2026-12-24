@@ -16,7 +16,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** Keeps the user's Claude API key, encrypted with a key that never leaves the Android Keystore. */
+/** Remembers the last picker, and keeps the user's Claude API key encrypted with a key that never leaves the Android Keystore. */
 object Settings {
     private const val ALIAS = "claude-key"
     private const val PREF = "claudeKey"
@@ -34,6 +34,11 @@ object Settings {
         prefs.edit { if (value == null) remove(PREF) else putString(PREF, encrypt(value)) }
         _claudeKey.value = value
     }
+
+    /** The last choice, or null if none was made yet. */
+    var picker: Picker?
+        get() = prefs.getString("picker", null)?.let { name -> Picker.entries.find { it.name == name } }
+        set(value) = prefs.edit { putString("picker", value?.name) }
 
     private fun secret(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }

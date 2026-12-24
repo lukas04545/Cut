@@ -4,6 +4,9 @@
 -keep class org.vosk.** { *; }
 -dontwarn java.awt.**
 
+# LiteRT-LM's native code creates and reads these by name.
+-keep class com.google.ai.edge.litertlm.** { *; }
+
 # Desktop-only classes referenced by the Anthropic SDK's dependencies.
 -dontwarn com.sun.net.httpserver.**
 -dontwarn java.lang.management.**

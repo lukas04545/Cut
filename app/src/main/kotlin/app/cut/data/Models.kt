@@ -1,5 +1,6 @@
 package app.cut.data
 
+import app.cut.core.ChatFormat
 import app.cut.core.ClipLength
 import kotlinx.serialization.Serializable
 
@@ -15,6 +16,41 @@ enum class Language(val label: String, val model: String) {
     TURKISH("Turkish", "vosk-model-small-tr-0.3"),
     RUSSIAN("Russian", "vosk-model-small-ru-0.22"),
     HINDI("Hindi", "vosk-model-small-hi-0.22"),
+}
+
+/** Language models that run on the phone. Files are pinned to a revision, so [bytes] and [sha256] always match. */
+enum class LocalLlm(
+    val label: String,
+    val url: String,
+    val bytes: Long,
+    val sha256: String,
+    /** Less memory than this and Android is likely to kill the app halfway. */
+    val minRamBytes: Long,
+    val format: ChatFormat,
+    /** The small model sometimes turns a statement into its opposite, which must not end up on someone's clip. */
+    val writesHeadlines: Boolean,
+) {
+    SMALL(
+        "Qwen3.5 0.8B",
+        "https://huggingface.co/litert-community/Qwen3.5-0.8B/resolve/29e0c6c28418dfc282f9672fbb772c77dfac2db0/Qwen3.5-0.8B_dynamic_wi8_afp32.litertlm",
+        790_659_072, "63f10ec01fcc6b8fbe36612658593ae99c2b369cada6558f6e18b28ca01824c4",
+        3_500_000_000, ChatFormat.QWEN, writesHeadlines = false,
+    ),
+    LARGE(
+        "Gemma 4 E2B",
+        "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/c6a1202a829ddd234650c1adaebfa7215c935c8b/gemma-4-E2B-it.litertlm",
+        2_481_831_936, "3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415",
+        5_500_000_000, ChatFormat.GEMMA, writesHeadlines = true,
+    ),
+}
+
+/** Who decides which passages become clips. */
+@Serializable
+enum class Picker(val label: String, val llm: LocalLlm? = null) {
+    QUICK("Quick"),
+    SMALL_AI("Small AI", LocalLlm.SMALL),
+    LARGE_AI("Large AI", LocalLlm.LARGE),
+    CLAUDE("Claude"),
 }
 
 @Serializable
@@ -56,7 +92,7 @@ data class Project(
     val createdAt: Long,
     val language: Language,
     val length: ClipLength,
-    val useClaude: Boolean,
+    val picker: Picker = Picker.QUICK,
     val state: ProjectState = ProjectState.WORKING,
     /** Why it failed, or a caveat about how the clips were found. */
     val message: String? = null,

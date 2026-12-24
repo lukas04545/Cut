@@ -88,10 +88,10 @@ fun ProjectScreen(id: String, back: () -> Unit, openClip: (String) -> Unit, open
 
     if (finding) FindClipsSheet(
         title = "Find new clips", newVideo = false, onDismiss = { finding = false }, openSettings = openSettings,
-        initial = FindOptions(project.language, project.length, project.useClaude),
+        initial = FindOptions(project.language, project.length, project.picker),
     ) { options ->
         finding = false
-        Store.update(id) { it.copy(length = options.length, useClaude = options.useClaude) }
+        Store.update(id) { it.copy(length = options.length, picker = options.picker) }
         Jobs.analyze(context, Store.project(id)!!)
     }
 
