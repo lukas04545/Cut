@@ -76,7 +76,7 @@ fun FindClipsSheet(
     onConfirm: (FindOptions) -> Unit,
 ) {
     val context = LocalContext.current
-    val pickers = remember { Picker.entries.filter { it.llm == null || LocalLlms.isSupported(context, it.llm) } }
+    val pickers = remember { Picker.entries.filter { it.llm == null || LocalLlms.isSupported(context) } }
     var options by remember { mutableStateOf(if (initial.picker in pickers) initial else initial.copy(picker = Picker.QUICK)) }
     val key by Settings.claudeKey.collectAsStateWithLifecycle()
 

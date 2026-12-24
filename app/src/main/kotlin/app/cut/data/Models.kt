@@ -24,8 +24,6 @@ enum class LocalLlm(
     val url: String,
     val bytes: Long,
     val sha256: String,
-    /** Less memory than this and Android is likely to kill the app halfway. */
-    val minRamBytes: Long,
     val format: ChatFormat,
     /** The small model sometimes turns a statement into its opposite, which must not end up on someone's clip. */
     val writesHeadlines: Boolean,
@@ -34,13 +32,13 @@ enum class LocalLlm(
         "Qwen3.5 0.8B",
         "https://huggingface.co/litert-community/Qwen3.5-0.8B/resolve/29e0c6c28418dfc282f9672fbb772c77dfac2db0/Qwen3.5-0.8B_dynamic_wi8_afp32.litertlm",
         790_659_072, "63f10ec01fcc6b8fbe36612658593ae99c2b369cada6558f6e18b28ca01824c4",
-        3_500_000_000, ChatFormat.QWEN, writesHeadlines = false,
+        ChatFormat.QWEN, writesHeadlines = false,
     ),
     LARGE(
         "Gemma 4 E2B",
         "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/c6a1202a829ddd234650c1adaebfa7215c935c8b/gemma-4-E2B-it.litertlm",
         2_481_831_936, "3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415",
-        5_500_000_000, ChatFormat.GEMMA, writesHeadlines = true,
+        ChatFormat.GEMMA, writesHeadlines = true,
     ),
 }
 

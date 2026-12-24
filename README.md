@@ -39,12 +39,13 @@ Release builds are signed with the debug key so they install right away. Set up 
   picker's keyword lists are English; for other languages it goes by delivery and structure only, so the AI pickers help most there.
 - **Speech models** (about 40 MB per language) are downloaded from alphacephei.com on first use. They are small, so expect
   some misheard words.
-- **On-device AI** is a one-time download from Hugging Face, and then works offline. It needs a 64-bit phone.
+- **On-device AI** is a one-time download from Hugging Face, and then works offline. It needs a 64-bit phone with
+  6 GB of memory.
 
-  | Choice | Model | Download | Phone memory | Writes headlines |
-  | --- | --- | --- | --- | --- |
-  | Small AI | Qwen3.5 0.8B | 0.8 GB | 4 GB | No, it sometimes reverses what was said |
-  | Large AI | Gemma 4 E2B | 2.5 GB | 6 GB | Yes |
+  | Choice | Model | Download | Writes headlines |
+  | --- | --- | --- | --- |
+  | Small AI | Qwen3.5 0.8B | 0.8 GB | No, it sometimes reverses what was said |
+  | Large AI | Gemma 4 E2B | 2.5 GB | Yes |
 
   Both are Apache 2.0 licensed and run on the processor through LiteRT-LM. If a model can't run, Cut uses the quick
   ranking and says so.

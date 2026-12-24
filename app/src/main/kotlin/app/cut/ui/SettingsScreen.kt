@@ -47,7 +47,7 @@ fun SettingsScreen(back: () -> Unit) {
         ) {
             Text("On-device AI", style = MaterialTheme.typography.titleLarge)
             Text(
-                if (LocalLlm.entries.none { LocalLlms.isSupported(context, it) }) "This phone can't run it. It needs a 64-bit system and at least 4 GB of memory."
+                if (!LocalLlms.isSupported(context)) "This phone can't run it. It needs a 64-bit system and at least 6 GB of memory."
                 else if (installed.isEmpty()) "Nothing downloaded. Choose an AI when you find clips, and it downloads then."
                 else "Runs on this phone and sends nothing anywhere. Delete a model to free up space; it downloads again when you next use it.",
                 style = MaterialTheme.typography.bodyMedium, color = quiet,

@@ -28,10 +28,13 @@ object LocalLlms {
     /** Carries a message for the user, without a full stop. */
     class Unavailable(message: String, cause: Throwable? = null) : Exception(message, cause)
 
-    /** The runtime only exists for 64-bit processors. */
-    fun isSupported(context: Context, llm: LocalLlm): Boolean {
+    /**
+     * The runtime only exists for 64-bit processors. Both models use up to 2 GB while they run, and on phones sold with less
+     * than 6 GB (which report a little under that) Android would probably kill the app halfway.
+     */
+    fun isSupported(context: Context): Boolean {
         val memory = ActivityManager.MemoryInfo().also { context.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
-        return Process.is64Bit() && memory.totalMem >= llm.minRamBytes
+        return Process.is64Bit() && memory.totalMem >= 5_000_000_000
     }
 
     fun isInstalled(context: Context, llm: LocalLlm) = file(context, llm).exists()
